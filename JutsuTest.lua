@@ -1,52 +1,42 @@
-local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Jutsu777/Jutsu-Ui/refs/heads/main/JutsuLib.lua"))()
+-- UI Test / Teste da UI
+local URL = "https://raw.githubusercontent.com/Jutsu777/Jutsu-Ui/refs/heads/main/JutsuLib.lua"
+local Lib = loadstring(game:HttpGet(URL))()
 
-local Win = Lib:CreateWindow({
-	Title = "JutsuLib",
-	Subtitle = "Teste funcional",
+local Window = Lib:CreateWindow({
+	Title = "Test UI",
+	Subtitle = "Teste / Test",
+	Name = "TestUI",
 	Theme = "Ocean",
-	Logo = "rbxassetid://89557631183529",
-	Name = "JutsuLibTest",
 })
 
-local Main = Win:AddTab("Main", "rbxassetid://7733673987")
-Main:AddSection("Toggle")
-local tg = Main:AddToggle({
-	Name = "Meu toggle",
+local Main = Window:AddTab("Main")
+
+Main:AddSection("Buttons / Botões")
+Main:AddButton({
+	Name = "Click me / Clique aqui",
+	Callback = function() print("Button OK") end,
+})
+
+Main:AddSection("Controls / Controles")
+Main:AddToggle({
+	Name = "Toggle",
 	Default = false,
 	Callback = function(v) print("Toggle:", v) end,
 })
-
-Main:AddSection("Botão")
-local lbl
-Main:AddButton({
-	Name = "Clique aqui",
-	Callback = function()
-		lbl:Set("Botão clicado! Toggle está " .. (tg:Get() and "ligado" or "desligado"))
-	end,
-})
-lbl = Main:AddLabel("Esperando clique...")
-
-Main:AddSection("Slider")
 Main:AddSlider({
-	Name = "Meu slider",
-	Min = 0,
-	Max = 100,
-	Default = 50,
+	Name = "Slider",
+	Min = 0, Max = 100, Default = 50,
 	Callback = function(v) print("Slider:", v) end,
 })
-
-Main:AddSection("Dropdown")
-local dd = Main:AddDropdown({
-	Name = "Meu dropdown",
-	Options = { "Opção 1", "Opção 2", "Opção 3" },
-	Default = "Opção 1",
-	Callback = function(v) lbl:Set("Dropdown: " .. v) end,
-})
-Main:AddButton({
-	Name = "Trocar opções",
-	Callback = function() dd:SetOptions({ "A", "B", "C", "D" }) end,
+Main:AddDropdown({
+	Name = "Dropdown",
+	Options = { "Option 1", "Option 2", "Option 3" },
+	Callback = function(v) print("Dropdown:", v) end,
 })
 
-local Themes = Win:AddTab("Temas", "rbxassetid://7743875962")
-Themes:AddSection("Selecione um tema")
-Themes:AddThemes()
+local Info = Window:AddTab("Info")
+Info:AddLabel("EN: Press RightShift or tap the floating button to open/close.")
+Info:AddLabel("PT: Aperte RightShift ou toque no botão flutuante para abrir/fechar.")
+
+-- Always last / Sempre por último
+Window:AddConfigTab()
