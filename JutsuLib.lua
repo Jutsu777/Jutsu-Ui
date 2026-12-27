@@ -45,37 +45,34 @@ local THEMES = {
 		bg = C(9, 24, 36), top = C(13, 35, 52), item = C(18, 46, 67), stroke = C(30, 76, 104),
 		accent = C(34, 158, 201), onAccent = C(255, 255, 255),
 		text = C(224, 242, 250), sub = C(124, 166, 188), knob = C(240, 250, 255),
-		glow = C(34, 158, 201), accent2 = C(46, 100, 225),
 	},
 	Sky = {
+		light = true,
 		bg = C(236, 245, 255), top = C(218, 234, 252), item = C(250, 252, 255), stroke = C(184, 207, 236),
 		accent = C(64, 148, 238), onAccent = C(255, 255, 255),
 		text = C(26, 46, 72), sub = C(96, 122, 152), knob = C(255, 255, 255),
-		glow = C(64, 148, 238), accent2 = C(138, 108, 240),
 	},
 	["Full Black"] = {
+		black = true,
 		bg = C(0, 0, 0), top = C(12, 12, 12), item = C(22, 22, 22), stroke = C(52, 52, 52),
 		accent = C(235, 235, 235), onAccent = C(8, 8, 8), dot = C(0, 0, 0),
 		text = C(240, 240, 240), sub = C(128, 128, 128), knob = C(255, 255, 255),
-		glow = C(255, 255, 255), accent2 = C(135, 135, 135),
 	},
 	Purple = {
 		bg = C(19, 14, 31), top = C(29, 21, 47), item = C(39, 29, 63), stroke = C(78, 58, 124),
 		accent = C(147, 102, 255), onAccent = C(255, 255, 255),
 		text = C(240, 233, 255), sub = C(163, 148, 194), knob = C(250, 246, 255),
-		glow = C(147, 102, 255), accent2 = C(222, 92, 225),
 	},
 	Pink = {
 		bg = C(30, 14, 24), top = C(43, 21, 35), item = C(58, 29, 48), stroke = C(115, 58, 90),
 		accent = C(255, 107, 170), onAccent = C(255, 255, 255),
 		text = C(255, 236, 245), sub = C(205, 152, 178), knob = C(255, 246, 250),
-		glow = C(255, 107, 170), accent2 = C(255, 148, 105),
 	},
 	Hack = {
 		bg = C(0, 6, 0), top = C(0, 14, 4), item = C(2, 22, 8), stroke = C(10, 60, 20),
 		accent = C(0, 255, 90), onAccent = C(0, 0, 0),
 		text = C(180, 255, 180), sub = C(60, 140, 60), knob = C(200, 255, 200),
-		dot = C(0, 80, 20), glow = C(0, 255, 90), accent2 = C(0, 180, 150),
+		dot = C(0, 80, 20),
 	},
 }
 local ORDER = { "Ocean", "Sky", "Full Black", "Purple", "Pink", "Hack" }
@@ -89,8 +86,24 @@ local SHAPES = {
 	["Square"] = UDim.new(0, 0),
 }
 local SHAPE_ORDER = { "Rounded Square", "Circle", "Square" }
--- força do gradiente em cada tipo de superfície
-local GLOW = { bg = 0.14, top = 0.2, item = 0.22 }
+-- devolve (cor de cima, cor de baixo), sempre no mesmo tom
+local SURFACE = { bg = true, top = true, item = true }
+local function shade(color, kind, theme)
+	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+	if kind ~= "accent" and not SURFACE[kind] then return color, color end
+	if theme.black then
+		-- único tema mais escuro em cima
+		if kind == "accent" then return color:Lerp(black, 0.15), color end
+		return color:Lerp(black, 0.35), color:Lerp(white, 0.04)
+	end
+	if kind == "accent" then
+		return color:Lerp(white, 0.18), color:Lerp(black, 0.4)
+	end
+	if theme.light then
+		return color, color:Lerp(theme.accent, 0.2)
+	end
+	return color:Lerp(theme.accent, 0.12), color:Lerp(black, 0.4)
+end
 
 local MONT = "rbxasset://fonts/families/Montserrat.json"
 local montOk = pcall(function()
@@ -241,17 +254,15 @@ function Lib:CreateWindow(opts)
 	local paints = {}
 
 	local function paintColors(role)
-		local color, kind, second
+		local color, kind, second, theme
 		if type(role) == "function" then
-			color, kind, second = role()
+			color, kind, second, theme = role()
 		else
 			color, kind = Theme[role], role
 		end
 		if not gradientOn then return color, color end
 		if second then return color, second end
-		if kind == "accent" then return color, Theme.accent2 end
-		if GLOW[kind] then return color, color:Lerp(Theme.glow, GLOW[kind]) end
-		return color, color
+		return shade(color, kind, theme or Theme)
 	end
 
 	local function repaint(inst, animate)
@@ -444,7 +455,7 @@ function Lib:CreateWindow(opts)
 		BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left,
 		FontFace = FONT_BOLD, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd,
 	}, bar)
-	paint(titleLbl, function() return Theme.text, "text", Theme.text:Lerp(Theme.glow, 0.55) end, "TextColor3")
+	paint(titleLbl, function() return Theme.text, "text", Theme.text:Lerp(Theme.accent, 0.45) end, "TextColor3")
 
 	if subtitle then
 		local subLbl = new("TextLabel", {
@@ -527,7 +538,7 @@ function Lib:CreateWindow(opts)
 	local floatCorner = new("UICorner", { CornerRadius = SHAPES[floatShape] }, float)
 	local floatStroke = new("UIStroke", { Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, float)
 	paint(floatStroke, function()
-		if gradientOn then return Theme.accent2, "custom", Theme.accent end
+		if gradientOn then return Theme.accent, "accent" end
 		return Theme.stroke
 	end, "Color")
 	local floatScale = new("UIScale", {}, float)
@@ -1057,7 +1068,9 @@ function Lib:CreateWindow(opts)
 				}, scroll)
 				new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
 				paint(dot, function()
-					return th.dot or th.accent, "custom", (th.dot and th.accent or th.accent2)
+					if th.black then return th.dot, "custom", C(45, 45, 45) end
+					if gradientOn then return th.accent, "accent", nil, th end
+					return th.dot or th.accent
 				end)
 				-- contorno da bolinha (mais forte no tema escolhido)
 				local ring = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, dot)
@@ -1105,8 +1118,6 @@ function Lib:AddTheme(name, colors)
 	local theme = {}
 	for k, v in pairs(THEMES.Ocean) do theme[k] = colors[k] or v end
 	theme.dot = colors.dot
-	theme.glow = colors.glow or theme.accent
-	theme.accent2 = colors.accent2 or theme.accent:Lerp(Color3.new(1, 1, 1), 0.35)
 	THEMES[name] = theme
 	if not table.find(ORDER, name) then table.insert(ORDER, name) end
 end
