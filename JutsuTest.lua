@@ -6,7 +6,7 @@ local Window = Lib:CreateWindow({
 	Title = "Test UI",
 	Subtitle = "Teste / Test",
 	Name = "TestUI",
-	Theme = "Ocean",
+	Theme = "Full black",
 })
 
 local Main = Window:AddTab("Main")
