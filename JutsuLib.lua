@@ -23,7 +23,7 @@ local function playClick()
 end
 
 local Lib = {}
-Lib.Version = "1.3"
+Lib.Version = "1.5"
 
 local C = Color3.fromRGB
 
@@ -55,7 +55,7 @@ local THEMES = {
 	},
 	["Full Black"] = {
 		black = true,
-		btn = C(68, 68, 68), onBtn = C(240, 240, 240), tabOn = C(20, 20, 20), tabOff = C(9, 9, 9),
+		btn = C(68, 68, 68), onBtn = C(240, 240, 240), tabOn = C(22, 22, 22), tabOff = C(0, 0, 0),
 		bg = C(0, 0, 0), top = C(6, 6, 6), item = C(22, 22, 22), stroke = C(52, 52, 52),
 		accent = C(235, 235, 235), onAccent = C(8, 8, 8), dot = C(0, 0, 0),
 		text = C(240, 240, 240), sub = C(128, 128, 128), knob = C(255, 255, 255),
@@ -94,8 +94,8 @@ local function shade(color, kind, theme)
 	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 	if kind ~= "accent" and not SURFACE[kind] then return color, color end
 	if theme.black then
-		-- tabs: preto em cima, cinza embaixo
-		if kind == "tab" then return color:Lerp(black, 0.3), color end
+		-- tabs: preto em cima, cinza bem escuro embaixo
+		if kind == "tab" then return color:Lerp(black, 0.4), color:Lerp(white, 0.06) end
 		if kind == "top" then return black, color end
 		-- único tema mais escuro em cima
 		if kind == "accent" then return color:Lerp(black, 0.15), color end
@@ -440,7 +440,7 @@ function Lib:CreateWindow(opts)
 	local divider = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 1, -2), BorderSizePixel = 0, ZIndex = 3,
 	}, bar)
-	themed(divider, "BackgroundColor3", function() return Theme.black and C(38, 38, 38) or Theme.stroke end)
+	themed(divider, "BackgroundColor3", function() return Theme.black and C(22, 22, 22) or Theme.stroke end)
 
 	local LOGO = 28
 	local logoX = 10
@@ -655,15 +655,21 @@ function Lib:CreateWindow(opts)
 			repaint(o.btn, 0.22)
 			tween(o.lbl, 0.22, { TextColor3 = resolve(o.txtRole) })
 			if o.ico then tween(o.ico, 0.22, { [o.iconProp] = resolve(o.icoRole) }) end
-			tween(o.edge, 0.22, { Transparency = on and 1 or 0.35 })
+			tween(o.edge, 0.22, { Transparency = Theme.black and 0 or (on and 1 or 0.35) })
 		end
 		if not silent then
 			t.page.Position = UDim2.fromOffset(0, 14)
 			tween(t.page, 0.3, { Position = UDim2.new() }, Enum.EasingStyle.Quint)
-			t.glow.Transparency = 0.1
+			t.glow.Transparency = Theme.black and 1 or 0.1
 			tween(t.glow, 0.6, { Transparency = 1 })
 		end
 	end
+
+	table.insert(onTheme, function()
+		for _, o in ipairs(tabs) do
+			o.edge.Transparency = Theme.black and 0 or (o == selected and 1 or 0.35)
+		end
+	end)
 
 	function Window:AddTab(name, icon)
 		local t = {}
@@ -715,7 +721,7 @@ function Lib:CreateWindow(opts)
 		local edge = new("UIStroke", {
 			Thickness = 1, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}, btn)
-		themed(edge, "Color", function() return Theme.black and C(24, 24, 24) or Theme.stroke end)
+		themed(edge, "Color", function() return Theme.black and C(38, 38, 38) or Theme.stroke end)
 
 		local glow = new("UIStroke", {
 			Thickness = 3, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -738,6 +744,7 @@ function Lib:CreateWindow(opts)
 			tapBlur()
 			if selected ~= t then select(t) end
 		end)
+		edge.Transparency = Theme.black and 0 or 0.35
 		if #tabs == 1 then select(t, true) end
 
 		local Tab = {}
