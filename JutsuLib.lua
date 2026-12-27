@@ -54,6 +54,7 @@ local THEMES = {
 	},
 	["Full Black"] = {
 		black = true,
+		btn = C(68, 68, 68), onBtn = C(240, 240, 240),
 		bg = C(0, 0, 0), top = C(12, 12, 12), item = C(22, 22, 22), stroke = C(52, 52, 52),
 		accent = C(235, 235, 235), onAccent = C(8, 8, 8), dot = C(0, 0, 0),
 		text = C(240, 240, 240), sub = C(128, 128, 128), knob = C(255, 255, 255),
@@ -87,14 +88,16 @@ local SHAPES = {
 }
 local SHAPE_ORDER = { "Rounded Square", "Circle", "Square" }
 -- devolve (cor de cima, cor de baixo), sempre no mesmo tom
-local SURFACE = { bg = true, top = true, item = true }
+local SURFACE = { bg = true, top = true, item = true, tab = true }
 local function shade(color, kind, theme)
 	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 	if kind ~= "accent" and not SURFACE[kind] then return color, color end
 	if theme.black then
+		-- tabs: preto em cima, cinza embaixo
+		if kind == "tab" then return color:Lerp(black, 0.7), color:Lerp(white, 0.15) end
 		-- único tema mais escuro em cima
 		if kind == "accent" then return color:Lerp(black, 0.15), color end
-		return color:Lerp(black, 0.35), color:Lerp(white, 0.04)
+		return color:Lerp(black, 0.7), color:Lerp(white, 0.1)
 	end
 	if kind == "accent" then
 		return color:Lerp(white, 0.18), color:Lerp(black, 0.4)
@@ -252,6 +255,12 @@ function Lib:CreateWindow(opts)
 	-- ═══ PINTURA (cor sólida ou gradiente) ═══
 	local gradientOn = opts.Gradient == true
 	local paints = {}
+
+	local function btnColor()
+		if Theme.btn then return Theme.btn, "item" end
+		return Theme.accent, "accent"
+	end
+	local function onBtn() return Theme.onBtn or Theme.onAccent end
 
 	local function paintColors(role)
 		local color, kind, second, theme
@@ -440,12 +449,12 @@ function Lib:CreateWindow(opts)
 			Size = UDim2.fromOffset(LOGO, LOGO), Position = UDim2.fromOffset(logoX, logoY), BorderSizePixel = 0,
 		}, bar)
 		corner(tile, 8)
-		paint(tile, "accent")
+		paint(tile, btnColor)
 		local letter = new("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			Text = string.upper(string.sub(title, 1, 1)), FontFace = FONT_BOLD, TextSize = 16,
 		}, tile)
-		themed(letter, "TextColor3", "onAccent")
+		themed(letter, "TextColor3", onBtn)
 	end
 
 	local textX = logoX + LOGO + 8
@@ -533,12 +542,12 @@ function Lib:CreateWindow(opts)
 		Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0, 14, 0.5, -23),
 		Text = "", AutoButtonColor = false, BorderSizePixel = 0, Visible = opts.FloatButton ~= false,
 	}, gui)
-	paint(float, "accent")
+	paint(float, btnColor)
 	local floatShape = SHAPES[opts.FloatShape] and opts.FloatShape or "Rounded Square"
 	local floatCorner = new("UICorner", { CornerRadius = SHAPES[floatShape] }, float)
 	local floatStroke = new("UIStroke", { Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, float)
 	paint(floatStroke, function()
-		if gradientOn then return Theme.accent, "accent" end
+		if gradientOn and not Theme.black then return Theme.accent, "accent" end
 		return Theme.stroke
 	end, "Color")
 	local floatScale = new("UIScale", {}, float)
@@ -555,7 +564,7 @@ function Lib:CreateWindow(opts)
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			Text = string.upper(string.sub(title, 1, 1)), FontFace = FONT_BOLD, TextSize = 20,
 		}, float)
-		themed(letter, "TextColor3", "onAccent")
+		themed(letter, "TextColor3", onBtn)
 	end
 
 	local function setFloatShape(name)
@@ -652,11 +661,14 @@ function Lib:CreateWindow(opts)
 	function Window:AddTab(name, icon)
 		local t = {}
 		t.bgRole = function()
-			if selected == t then return Theme.accent, "accent" end
+			if Theme.black then
+				return selected == t and Theme.btn or Theme.item, "tab"
+			end
+			if selected == t then return btnColor() end
 			return Theme.item, "item"
 		end
-		t.txtRole = function() return selected == t and Theme.onAccent or Theme.sub end
-		t.icoRole = function() return selected == t and Theme.onAccent or Theme.sub end
+		t.txtRole = function() return selected == t and onBtn() or Theme.sub end
+		t.icoRole = function() return selected == t and onBtn() or Theme.sub end
 
 		local btn = new("TextButton", {
 			Size = UDim2.new(1, 0, 0, UI.tabHeight), Text = "", AutoButtonColor = false,
@@ -788,7 +800,7 @@ function Lib:CreateWindow(opts)
 
 			new("UICorner", { CornerRadius = UDim.new(1, 0) }, b)
 			paint(b, function()
-				if pressed then return Theme.accent, "accent" end
+				if pressed then return btnColor() end
 				return Theme.item, "item"
 			end)
 			local lbl = new("TextLabel", {
@@ -796,7 +808,7 @@ function Lib:CreateWindow(opts)
 				BackgroundTransparency = 1, Text = o.Name, FontFace = FONT_MED,
 				TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd,
 			}, b)
-			themed(lbl, "TextColor3", function() return pressed and Theme.onAccent or Theme.text end)
+			themed(lbl, "TextColor3", function() return pressed and onBtn() or Theme.text end)
 			local st = border(b)
 			pressFx(b)
 			local press = 0
@@ -806,7 +818,7 @@ function Lib:CreateWindow(opts)
 				local my = press
 				pressed = true
 				repaint(b, 0.08)
-				tween(lbl, 0.08, { TextColor3 = Theme.onAccent })
+				tween(lbl, 0.08, { TextColor3 = onBtn() })
 				task.delay(0.14, function()
 					if press ~= my then return end
 					pressed = false
