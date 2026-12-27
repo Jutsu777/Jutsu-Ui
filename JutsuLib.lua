@@ -435,6 +435,11 @@ function Lib:CreateWindow(opts)
 	local BAR = UI.barHeight
 	local bar = new("Frame", { Size = UDim2.new(1, 0, 0, BAR), BorderSizePixel = 0 }, main)
 	paint(bar, "top")
+	-- linha que separa a barra de cima do resto
+	local divider = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), BorderSizePixel = 0,
+	}, bar)
+	themed(divider, "BackgroundColor3", "stroke")
 
 	local LOGO = 28
 	local logoX = 10
