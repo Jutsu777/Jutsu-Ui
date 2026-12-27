@@ -23,6 +23,7 @@ local function playClick()
 end
 
 local Lib = {}
+Lib.Version = "1.2"
 
 local C = Color3.fromRGB
 
@@ -437,9 +438,9 @@ function Lib:CreateWindow(opts)
 	paint(bar, "top")
 	-- linha que separa a barra de cima do resto
 	local divider = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 1, -2), BorderSizePixel = 0, ZIndex = 3,
 	}, bar)
-	themed(divider, "BackgroundColor3", "stroke")
+	themed(divider, "BackgroundColor3", function() return Theme.black and C(75, 75, 75) or Theme.stroke end)
 
 	local LOGO = 28
 	local logoX = 10
