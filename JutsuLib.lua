@@ -3,6 +3,7 @@ local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 
 local lp = Players.LocalPlayer
 local cam = workspace.CurrentCamera
@@ -44,37 +45,52 @@ local THEMES = {
 		bg = C(9, 24, 36), top = C(13, 35, 52), item = C(18, 46, 67), stroke = C(30, 76, 104),
 		accent = C(34, 158, 201), onAccent = C(255, 255, 255),
 		text = C(224, 242, 250), sub = C(124, 166, 188), knob = C(240, 250, 255),
+		glow = C(34, 158, 201), accent2 = C(46, 100, 225),
 	},
 	Sky = {
 		bg = C(236, 245, 255), top = C(218, 234, 252), item = C(250, 252, 255), stroke = C(184, 207, 236),
 		accent = C(64, 148, 238), onAccent = C(255, 255, 255),
 		text = C(26, 46, 72), sub = C(96, 122, 152), knob = C(255, 255, 255),
+		glow = C(64, 148, 238), accent2 = C(138, 108, 240),
 	},
 	["Full Black"] = {
 		bg = C(0, 0, 0), top = C(12, 12, 12), item = C(22, 22, 22), stroke = C(52, 52, 52),
 		accent = C(235, 235, 235), onAccent = C(8, 8, 8), dot = C(0, 0, 0),
 		text = C(240, 240, 240), sub = C(128, 128, 128), knob = C(255, 255, 255),
+		glow = C(255, 255, 255), accent2 = C(135, 135, 135),
 	},
 	Purple = {
 		bg = C(19, 14, 31), top = C(29, 21, 47), item = C(39, 29, 63), stroke = C(78, 58, 124),
 		accent = C(147, 102, 255), onAccent = C(255, 255, 255),
 		text = C(240, 233, 255), sub = C(163, 148, 194), knob = C(250, 246, 255),
+		glow = C(147, 102, 255), accent2 = C(222, 92, 225),
 	},
 	Pink = {
 		bg = C(30, 14, 24), top = C(43, 21, 35), item = C(58, 29, 48), stroke = C(115, 58, 90),
 		accent = C(255, 107, 170), onAccent = C(255, 255, 255),
 		text = C(255, 236, 245), sub = C(205, 152, 178), knob = C(255, 246, 250),
+		glow = C(255, 107, 170), accent2 = C(255, 148, 105),
 	},
 	Hack = {
 		bg = C(0, 6, 0), top = C(0, 14, 4), item = C(2, 22, 8), stroke = C(10, 60, 20),
 		accent = C(0, 255, 90), onAccent = C(0, 0, 0),
 		text = C(180, 255, 180), sub = C(60, 140, 60), knob = C(200, 255, 200),
-		dot = C(0, 80, 20),
+		dot = C(0, 80, 20), glow = C(0, 255, 90), accent2 = C(0, 180, 150),
 	},
 }
 local ORDER = { "Ocean", "Sky", "Full Black", "Purple", "Pink", "Hack" }
 Lib.Themes = THEMES
 Lib.ThemeOrder = ORDER
+
+local GEAR_ICON = "rbxassetid://10734950309"
+local SHAPES = {
+	["Rounded Square"] = UDim.new(0, 14),
+	["Circle"] = UDim.new(1, 0),
+	["Square"] = UDim.new(0, 0),
+}
+local SHAPE_ORDER = { "Rounded Square", "Circle", "Square" }
+-- força do gradiente em cada tipo de superfície
+local GLOW = { bg = 0.14, top = 0.2, item = 0.22 }
 
 local MONT = "rbxasset://fonts/families/Montserrat.json"
 local montOk = pcall(function()
@@ -219,6 +235,81 @@ function Lib:CreateWindow(opts)
 		end
 		for _, f in ipairs(onTheme) do f() end
 	end
+
+	-- ═══ PINTURA (cor sólida ou gradiente) ═══
+	local gradientOn = opts.Gradient == true
+	local paints = {}
+
+	local function paintColors(role)
+		local color, kind, second
+		if type(role) == "function" then
+			color, kind, second = role()
+		else
+			color, kind = Theme[role], role
+		end
+		if not gradientOn then return color, color end
+		if second then return color, second end
+		if kind == "accent" then return color, Theme.accent2 end
+		if GLOW[kind] then return color, color:Lerp(Theme.glow, GLOW[kind]) end
+		return color, color
+	end
+
+	local function repaint(inst, animate)
+		local p = paints[inst]
+		if not p then return end
+		local a, b = paintColors(p.role)
+		if animate then
+			local t = type(animate) == "number" and animate or 0.3
+			tween(p.a, t, { Value = a })
+			tween(p.b, t, { Value = b })
+		else
+			p.a.Value, p.b.Value = a, b
+		end
+	end
+
+	local function paint(inst, role, prop, rotation)
+		-- o UIGradient multiplica a cor, então a base precisa ser branca
+		inst[prop or "BackgroundColor3"] = Color3.new(1, 1, 1)
+		local g = new("UIGradient", { Rotation = rotation or 20 }, inst)
+		local a = new("Color3Value", { Name = "A" }, g)
+		local b = new("Color3Value", { Name = "B" }, g)
+		local function render() g.Color = ColorSequence.new(a.Value, b.Value) end
+		a.Changed:Connect(render)
+		b.Changed:Connect(render)
+		paints[inst] = { role = role, a = a, b = b }
+		repaint(inst)
+		render()
+		return inst
+	end
+
+	local function repaintAll(animate)
+		for inst in pairs(paints) do
+			if inst.Parent then
+				repaint(inst, animate)
+			else
+				paints[inst] = nil
+			end
+		end
+	end
+	table.insert(onTheme, function() repaintAll(0.35) end)
+
+	-- ═══ BLUR ═══
+	local blurName = guiName .. "_Blur"
+	local oldBlur = Lighting:FindFirstChild(blurName)
+	if oldBlur then oldBlur:Destroy() end
+	local blur = new("BlurEffect", { Name = blurName, Size = 0 }, Lighting)
+	local blurToken = 0
+	local function blurPulse(amount, hold)
+		blurToken += 1
+		local my = blurToken
+		tween(blur, 0.12, { Size = amount })
+		task.delay(hold or 0.12, function()
+			if blurToken == my and blur.Parent then
+				tween(blur, 0.3, { Size = 0 })
+			end
+		end)
+	end
+	local function tapBlur() blurPulse(4) end
 	local function border(inst)
 		local st = new("UIStroke", { Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
 		themed(st, "Color", "stroke")
@@ -244,10 +335,12 @@ function Lib:CreateWindow(opts)
 	local main = new("CanvasGroup", {
 		Size = UDim2.fromOffset(w, h), AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 0), BorderSizePixel = 0,
-		GroupTransparency = 1, Visible = false,
+		GroupTransparency = 1, Visible = false, BackgroundTransparency = 1,
 	}, gui)
-	themed(main, "BackgroundColor3", "bg")
-	corner(main, 12)
+	local bgFrame = new("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, ZIndex = -1 }, main)
+	corner(bgFrame, 16)
+	paint(bgFrame, "bg", nil, 60)
+	corner(main, 16)
 	border(main)
 	local mainScale = new("UIScale", { Scale = 0.6 }, main)
 
@@ -257,7 +350,7 @@ function Lib:CreateWindow(opts)
 		BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 0,
 		Visible = (currentTheme == "Hack"),
 	}, main)
-	corner(matrixFrame, 12)
+	corner(matrixFrame, 16)
 
 	local MATRIX_CHARS = "アイウエオカキクケコサシスセソタチツテト0123456789ABCDEF<>[]{}!@#$%&*"
 	local MATRIX_COL_W = 14
@@ -320,7 +413,7 @@ function Lib:CreateWindow(opts)
 
 	local BAR = UI.barHeight
 	local bar = new("Frame", { Size = UDim2.new(1, 0, 0, BAR), BorderSizePixel = 0 }, main)
-	themed(bar, "BackgroundColor3", "top")
+	paint(bar, "top", nil, 0)
 
 	local LOGO = 28
 	local logoX = 10
@@ -336,7 +429,7 @@ function Lib:CreateWindow(opts)
 			Size = UDim2.fromOffset(LOGO, LOGO), Position = UDim2.fromOffset(logoX, logoY), BorderSizePixel = 0,
 		}, bar)
 		corner(tile, 8)
-		themed(tile, "BackgroundColor3", "accent")
+		paint(tile, "accent", nil, 45)
 		local letter = new("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			Text = string.upper(string.sub(title, 1, 1)), FontFace = FONT_BOLD, TextSize = 16,
@@ -351,7 +444,7 @@ function Lib:CreateWindow(opts)
 		BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left,
 		FontFace = FONT_BOLD, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd,
 	}, bar)
-	themed(titleLbl, "TextColor3", "text")
+	paint(titleLbl, function() return Theme.text, "text", Theme.text:Lerp(Theme.glow, 0.55) end, "TextColor3", 0)
 
 	if subtitle then
 		local subLbl = new("TextLabel", {
@@ -425,22 +518,47 @@ function Lib:CreateWindow(opts)
 		BackgroundTransparency = 1, ClipsDescendants = true,
 	}, main)
 
-	local float = new("ImageButton", {
+	local float = new("TextButton", {
 		Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0, 14, 0.5, -23),
-		Image = opts.Logo or "", ScaleType = Enum.ScaleType.Crop,
-		AutoButtonColor = false, BorderSizePixel = 0, Visible = opts.FloatButton ~= false,
+		Text = "", AutoButtonColor = false, BorderSizePixel = 0, Visible = opts.FloatButton ~= false,
 	}, gui)
-	themed(float, "BackgroundColor3", "accent")
-	corner(float, 8)
+	paint(float, "accent", nil, 45)
+	local floatShape = SHAPES[opts.FloatShape] and opts.FloatShape or "Rounded Square"
+	local floatCorner = new("UICorner", { CornerRadius = SHAPES[floatShape] }, float)
 	local floatStroke = new("UIStroke", { Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, float)
-	themed(floatStroke, "Color", "stroke")
+	paint(floatStroke, function()
+		if gradientOn then return Theme.accent2, "custom", Theme.accent end
+		return Theme.stroke
+	end, "Color", 45)
 	local floatScale = new("UIScale", {}, float)
-	if not opts.Logo then
+	local logoCorner
+	if opts.Logo then
+		-- imagem separada para o gradiente não tingir o logo
+		local img = new("ImageLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			Image = opts.Logo, ScaleType = Enum.ScaleType.Crop,
+		}, float)
+		logoCorner = new("UICorner", { CornerRadius = SHAPES[floatShape] }, img)
+	else
 		local letter = new("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			Text = string.upper(string.sub(title, 1, 1)), FontFace = FONT_BOLD, TextSize = 20,
 		}, float)
 		themed(letter, "TextColor3", "onAccent")
+	end
+
+	local function setFloatShape(name)
+		if not SHAPES[name] then return end
+		floatShape = name
+		tween(floatCorner, 0.3, { CornerRadius = SHAPES[name] })
+		if logoCorner then tween(logoCorner, 0.3, { CornerRadius = SHAPES[name] }) end
+	end
+
+	local function setGradient(v)
+		v = v == true
+		if v == gradientOn then return end
+		gradientOn = v
+		repaintAll(0.45)
 	end
 
 	local Window = {}
@@ -454,6 +572,7 @@ function Lib:CreateWindow(opts)
 		isOpen = state
 		token += 1
 		local my = token
+		blurPulse(12, 0.22)
 		if state then
 			main.Visible = true
 			tween(mainScale, 0.34, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -488,12 +607,17 @@ function Lib:CreateWindow(opts)
 
 	function Window:Destroy()
 		for _, c in ipairs(conns) do c:Disconnect() end
+		blur:Destroy()
 		gui:Destroy()
 	end
 	function Window:SetTheme(name)
 		if THEMES[name] then applyTheme(name, true) end
 	end
 	function Window:GetTheme() return currentTheme end
+	function Window:SetGradient(v) setGradient(v) end
+	function Window:GetGradient() return gradientOn end
+	function Window:SetFloatShape(name) setFloatShape(name) end
+	function Window:GetFloatShape() return floatShape end
 	env["JutsuLib_" .. guiName] = function() Window:Destroy() end
 
 	local function select(t, silent)
@@ -501,10 +625,10 @@ function Lib:CreateWindow(opts)
 		for _, o in ipairs(tabs) do
 			local on = o == t
 			o.page.Visible = on
-			tween(o.btn, 0.22, { BackgroundColor3 = resolve(o.bgRole) })
+			repaint(o.btn, 0.22)
 			tween(o.lbl, 0.22, { TextColor3 = resolve(o.txtRole) })
 			if o.ico then tween(o.ico, 0.22, { [o.iconProp] = resolve(o.icoRole) }) end
-			tween(o.edge, 0.22, { Transparency = on and 0 or 1 })
+			tween(o.edge, 0.22, { Transparency = on and 1 or 0.35 })
 		end
 		if not silent then
 			t.page.Position = UDim2.fromOffset(0, 14)
@@ -516,16 +640,19 @@ function Lib:CreateWindow(opts)
 
 	function Window:AddTab(name, icon)
 		local t = {}
-		t.bgRole = function() return selected == t and Theme.item or Theme.top end
-		t.txtRole = function() return selected == t and Theme.text or Theme.sub end
-		t.icoRole = function() return selected == t and Theme.accent or Theme.sub end
+		t.bgRole = function()
+			if selected == t then return Theme.accent, "accent" end
+			return Theme.item, "item"
+		end
+		t.txtRole = function() return selected == t and Theme.onAccent or Theme.sub end
+		t.icoRole = function() return selected == t and Theme.onAccent or Theme.sub end
 
 		local btn = new("TextButton", {
 			Size = UDim2.new(1, 0, 0, UI.tabHeight), Text = "", AutoButtonColor = false,
 			BorderSizePixel = 0, LayoutOrder = #tabs + 1,
 		}, tabList)
-		corner(btn, 12)
-		themed(btn, "BackgroundColor3", t.bgRole)
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }, btn)
+		paint(btn, t.bgRole)
 		pressFx(btn)
 
 		local ico
@@ -556,9 +683,9 @@ function Lib:CreateWindow(opts)
 		themed(lbl, "TextColor3", t.txtRole)
 
 		local edge = new("UIStroke", {
-			Thickness = 1, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = 1, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}, btn)
-		themed(edge, "Color", "accent")
+		themed(edge, "Color", "stroke")
 
 		local glow = new("UIStroke", {
 			Thickness = 3, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -578,6 +705,7 @@ function Lib:CreateWindow(opts)
 		table.insert(tabs, t)
 		btn.MouseButton1Click:Connect(function()
 			playClick()
+			tapBlur()
 			if selected ~= t then select(t) end
 		end)
 		if #tabs == 1 then select(t, true) end
@@ -600,8 +728,8 @@ function Lib:CreateWindow(opts)
 				r.Text = ""
 				r.AutoButtonColor = false
 			end
-			corner(r, 10)
-			themed(r, "BackgroundColor3", "item")
+			corner(r, 14)
+			paint(r, "item")
 			return r, border(r)
 		end
 
@@ -622,7 +750,7 @@ function Lib:CreateWindow(opts)
 			}, page)
 			setOrder(l)
 			new("UIPadding", { PaddingLeft = UDim.new(0, 4) }, l)
-			themed(l, "TextColor3", "accent")
+			paint(l, function() return Theme.accent, "accent" end, "TextColor3", 0)
 		end
 
 		function Tab:AddLabel(text)
@@ -640,26 +768,44 @@ function Lib:CreateWindow(opts)
 		end
 
 		function Tab:AddButton(o)
+			local pressed = false
 			local b = new("TextButton", {
-				Size = UDim2.new(1, 0, 0, UI.buttonHeight), Text = o.Name, FontFace = FONT_MED,
-				TextSize = 13, AutoButtonColor = false, BorderSizePixel = 0,
+				Size = UDim2.new(1, 0, 0, UI.buttonHeight), Text = "",
+				AutoButtonColor = false, BorderSizePixel = 0,
 			}, page)
 			setOrder(b)
 
-			corner(b, 10)
-			themed(b, "BackgroundColor3", "item")
-			themed(b, "TextColor3", "text")
+			new("UICorner", { CornerRadius = UDim.new(1, 0) }, b)
+			paint(b, function()
+				if pressed then return Theme.accent, "accent" end
+				return Theme.item, "item"
+			end)
+			local lbl = new("TextLabel", {
+				Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0),
+				BackgroundTransparency = 1, Text = o.Name, FontFace = FONT_MED,
+				TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd,
+			}, b)
+			themed(lbl, "TextColor3", function() return pressed and Theme.onAccent or Theme.text end)
 			local st = border(b)
 			pressFx(b)
+			local press = 0
 			b.MouseButton1Click:Connect(function()
-				tween(b, 0.08, { BackgroundColor3 = Theme.accent, TextColor3 = Theme.onAccent })
+				tapBlur()
+				press += 1
+				local my = press
+				pressed = true
+				repaint(b, 0.08)
+				tween(lbl, 0.08, { TextColor3 = Theme.onAccent })
 				task.delay(0.14, function()
-					tween(b, 0.3, { BackgroundColor3 = Theme.item, TextColor3 = Theme.text })
+					if press ~= my then return end
+					pressed = false
+					repaint(b, 0.3)
+					tween(lbl, 0.3, { TextColor3 = Theme.text })
 				end)
 				flash(st)
 				if o.Callback then task.spawn(o.Callback) end
 			end)
-			return { SetText = function(_, t) b.Text = t end }
+			return { SetText = function(_, t) lbl.Text = t end }
 		end
 
 		function Tab:AddToggle(o)
@@ -674,7 +820,10 @@ function Lib:CreateWindow(opts)
 				Size = UDim2.fromOffset(40, 20), Position = UDim2.new(1, -50, 0.5, -10), BorderSizePixel = 0,
 			}, r)
 			corner(sw, 10)
-			themed(sw, "BackgroundColor3", function() return state and Theme.accent or Theme.stroke end)
+			paint(sw, function()
+				if state then return Theme.accent, "accent" end
+				return Theme.stroke, "stroke"
+			end, nil, 0)
 			local knob = new("Frame", {
 				Size = UDim2.fromOffset(16, 16), Position = pos(state), BorderSizePixel = 0,
 			}, sw)
@@ -683,12 +832,15 @@ function Lib:CreateWindow(opts)
 
 			local function set(v)
 				state = v
-				tween(sw, 0.22, { BackgroundColor3 = v and Theme.accent or Theme.stroke })
+				repaint(sw, 0.22)
 				tween(knob, 0.3, { Position = pos(v) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 				flash(st)
 				if o.Callback then task.spawn(o.Callback, v) end
 			end
-			r.MouseButton1Click:Connect(function() set(not state) end)
+			r.MouseButton1Click:Connect(function()
+				tapBlur()
+				set(not state)
+			end)
 			if o.Callback then task.spawn(o.Callback, state) end
 			return { Set = function(_, v) set(v) end, Get = function() return state end }
 		end
@@ -718,7 +870,7 @@ function Lib:CreateWindow(opts)
 			themed(track, "BackgroundColor3", "stroke")
 			local fill = new("Frame", { Size = UDim2.new(alpha(val), 0, 1, 0), BorderSizePixel = 0 }, track)
 			corner(fill, 3)
-			themed(fill, "BackgroundColor3", "accent")
+			paint(fill, "accent", nil, 0)
 			local thumb = new("Frame", {
 				Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(alpha(val), 0, 0.5, 0), BorderSizePixel = 0, ZIndex = 2,
@@ -757,6 +909,7 @@ function Lib:CreateWindow(opts)
 				if dragging and isPress(i) then
 					dragging = false
 					page.ScrollingEnabled = true
+					tapBlur()
 					tween(thumb, 0.2, { Size = UDim2.fromOffset(14, 14) })
 				end
 			end)
@@ -814,7 +967,10 @@ function Lib:CreateWindow(opts)
 				tween(r, 0.25, { Size = UDim2.new(1, 0, 0, v and (HEAD + #opts * ITEM + 4) or HEAD) }, Enum.EasingStyle.Quint)
 				tween(arrow, 0.25, { Rotation = v and 180 or 0 })
 			end
-			head.MouseButton1Click:Connect(function() setOpen(not isOpen) end)
+			head.MouseButton1Click:Connect(function()
+				tapBlur()
+				setOpen(not isOpen)
+			end)
 
 			local function choose(name, silent)
 				current = name
@@ -837,6 +993,7 @@ function Lib:CreateWindow(opts)
 					themed(b, "TextColor3", function() return name == current and Theme.accent or Theme.text end)
 					btns[name] = b
 					b.MouseButton1Click:Connect(function()
+						tapBlur()
 						setOpen(false)
 						if name ~= current then choose(name) end
 					end)
@@ -858,45 +1015,86 @@ function Lib:CreateWindow(opts)
 		end
 
 		function Tab:AddThemes()
-			for _, name in ipairs(ORDER) do
+			local r = row(62)
+			local scroll = new("ScrollingFrame", {
+				Size = UDim2.new(1, -12, 1, 0), Position = UDim2.fromOffset(6, 0),
+				BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
+				CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X,
+				ScrollingDirection = Enum.ScrollingDirection.X,
+				ElasticBehavior = Enum.ElasticBehavior.Always,
+			}, r)
+			new("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder,
+			}, scroll)
+			new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, scroll)
+
+			-- arrastar com o mouse (no celular o ScrollingFrame já arrasta sozinho)
+			local dragX, startCanvas, dragged = nil, 0, false
+			local function startDrag(i)
+				if isPress(i) then dragged, startCanvas = false, scroll.CanvasPosition.X end
+				if i.UserInputType == Enum.UserInputType.MouseButton1 then
+					dragX, startCanvas = i.Position.X, scroll.CanvasPosition.X
+				end
+			end
+			scroll.InputBegan:Connect(startDrag)
+			bind(UIS.InputChanged, function(i)
+				if dragX and i.UserInputType == Enum.UserInputType.MouseMovement then
+					local d = i.Position.X - dragX
+					if math.abs(d) > 6 then dragged = true end
+					scroll.CanvasPosition = Vector2.new(math.max(0, startCanvas - d), 0)
+				end
+			end)
+			bind(UIS.InputEnded, function(i)
+				if i.UserInputType == Enum.UserInputType.MouseButton1 then dragX = nil end
+			end)
+
+			for index, name in ipairs(ORDER) do
 				local th = THEMES[name]
-				local r, st = row(38, true)
-				pressFx(r)
-
-				local dot = new("Frame", {
-					Size = UDim2.fromOffset(22, 22), Position = UDim2.new(0, 10, 0.5, -11),
-					BackgroundColor3 = th.dot or th.accent, BorderSizePixel = 0,
-				}, r)
+				local dot = new("TextButton", {
+					Size = UDim2.fromOffset(32, 32), Text = "", AutoButtonColor = false,
+					BorderSizePixel = 0, LayoutOrder = index,
+				}, scroll)
 				new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
-
-				local lbl = new("TextLabel", {
-					Size = UDim2.new(1, -90, 1, 0), Position = UDim2.fromOffset(42, 0),
-					BackgroundTransparency = 1, Text = name, TextXAlignment = Enum.TextXAlignment.Left,
-					FontFace = FONT_MED, TextSize = 13,
-				}, r)
-				themed(lbl, "TextColor3", "text")
-
-				local check = new("TextLabel", {
-					Size = UDim2.fromOffset(30, 38), Position = UDim2.new(1, -38, 0, 0),
-					BackgroundTransparency = 1, Text = "✓", FontFace = FONT_BOLD, TextSize = 16,
-					TextTransparency = (currentTheme == name) and 0 or 1,
-				}, r)
-				themed(check, "TextColor3", "accent")
-
+				paint(dot, function()
+					return th.dot or th.accent, "custom", (th.dot and th.accent or th.accent2)
+				end, nil, 45)
+				-- contorno da bolinha (mais forte no tema escolhido)
+				local ring = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, dot)
+				themed(ring, "Color", function() return currentTheme == name and Theme.text or Theme.sub end)
+				ring.Thickness = currentTheme == name and 3 or 1
 				table.insert(onTheme, function()
-					tween(check, 0.25, { TextTransparency = (currentTheme == name) and 0 or 1 })
+					tween(ring, 0.25, { Thickness = currentTheme == name and 3 or 1 })
 				end)
-
-				r.MouseButton1Click:Connect(function()
-					if currentTheme ~= name then
-						applyTheme(name, true)
-						flash(st)
-					end
+				pressFx(dot)
+				dot.InputBegan:Connect(startDrag)
+				dot.MouseButton1Click:Connect(function()
+					if dragged or math.abs(scroll.CanvasPosition.X - startCanvas) > 6 then return end
+					tapBlur()
+					if currentTheme ~= name then applyTheme(name, true) end
 				end)
 			end
 		end
 
 		return Tab
+	end
+
+	-- ═══ ABA CONFIG (sempre por último) ═══
+	local configTab
+	function Window:AddConfigTab()
+		if configTab then return configTab end
+		configTab = Window:AddTab("Config", GEAR_ICON)
+		tabs[#tabs].btn.LayoutOrder = 1000
+
+		configTab:AddSection("Botão flutuante")
+		configTab:AddDropdown({
+			Name = "Formato", Options = SHAPE_ORDER, Default = floatShape,
+			Callback = setFloatShape,
+		})
+		configTab:AddSection("Temas")
+		configTab:AddToggle({ Name = "Gradiente", Default = gradientOn, Callback = setGradient })
+		configTab:AddThemes()
+		return configTab
 	end
 
 	task.defer(function() Window:Toggle(true) end)
@@ -907,6 +1105,8 @@ function Lib:AddTheme(name, colors)
 	local theme = {}
 	for k, v in pairs(THEMES.Ocean) do theme[k] = colors[k] or v end
 	theme.dot = colors.dot
+	theme.glow = colors.glow or theme.accent
+	theme.accent2 = colors.accent2 or theme.accent:Lerp(Color3.new(1, 1, 1), 0.35)
 	THEMES[name] = theme
 	if not table.find(ORDER, name) then table.insert(ORDER, name) end
 end
