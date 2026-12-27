@@ -267,10 +267,10 @@ function Lib:CreateWindow(opts)
 		end
 	end
 
-	local function paint(inst, role, prop, rotation)
+	local function paint(inst, role, prop)
 		-- o UIGradient multiplica a cor, então a base precisa ser branca
 		inst[prop or "BackgroundColor3"] = Color3.new(1, 1, 1)
-		local g = new("UIGradient", { Rotation = rotation or 20 }, inst)
+		local g = new("UIGradient", { Rotation = 90 }, inst)
 		local a = new("Color3Value", { Name = "A" }, g)
 		local b = new("Color3Value", { Name = "B" }, g)
 		local function render() g.Color = ColorSequence.new(a.Value, b.Value) end
@@ -339,7 +339,7 @@ function Lib:CreateWindow(opts)
 	}, gui)
 	local bgFrame = new("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, ZIndex = -1 }, main)
 	corner(bgFrame, 16)
-	paint(bgFrame, "bg", nil, 60)
+	paint(bgFrame, "bg")
 	corner(main, 16)
 	border(main)
 	local mainScale = new("UIScale", { Scale = 0.6 }, main)
@@ -413,7 +413,7 @@ function Lib:CreateWindow(opts)
 
 	local BAR = UI.barHeight
 	local bar = new("Frame", { Size = UDim2.new(1, 0, 0, BAR), BorderSizePixel = 0 }, main)
-	paint(bar, "top", nil, 0)
+	paint(bar, "top")
 
 	local LOGO = 28
 	local logoX = 10
@@ -429,7 +429,7 @@ function Lib:CreateWindow(opts)
 			Size = UDim2.fromOffset(LOGO, LOGO), Position = UDim2.fromOffset(logoX, logoY), BorderSizePixel = 0,
 		}, bar)
 		corner(tile, 8)
-		paint(tile, "accent", nil, 45)
+		paint(tile, "accent")
 		local letter = new("TextLabel", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			Text = string.upper(string.sub(title, 1, 1)), FontFace = FONT_BOLD, TextSize = 16,
@@ -444,7 +444,7 @@ function Lib:CreateWindow(opts)
 		BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left,
 		FontFace = FONT_BOLD, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd,
 	}, bar)
-	paint(titleLbl, function() return Theme.text, "text", Theme.text:Lerp(Theme.glow, 0.55) end, "TextColor3", 0)
+	paint(titleLbl, function() return Theme.text, "text", Theme.text:Lerp(Theme.glow, 0.55) end, "TextColor3")
 
 	if subtitle then
 		local subLbl = new("TextLabel", {
@@ -522,14 +522,14 @@ function Lib:CreateWindow(opts)
 		Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0, 14, 0.5, -23),
 		Text = "", AutoButtonColor = false, BorderSizePixel = 0, Visible = opts.FloatButton ~= false,
 	}, gui)
-	paint(float, "accent", nil, 45)
+	paint(float, "accent")
 	local floatShape = SHAPES[opts.FloatShape] and opts.FloatShape or "Rounded Square"
 	local floatCorner = new("UICorner", { CornerRadius = SHAPES[floatShape] }, float)
 	local floatStroke = new("UIStroke", { Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, float)
 	paint(floatStroke, function()
 		if gradientOn then return Theme.accent2, "custom", Theme.accent end
 		return Theme.stroke
-	end, "Color", 45)
+	end, "Color")
 	local floatScale = new("UIScale", {}, float)
 	local logoCorner
 	if opts.Logo then
@@ -750,7 +750,7 @@ function Lib:CreateWindow(opts)
 			}, page)
 			setOrder(l)
 			new("UIPadding", { PaddingLeft = UDim.new(0, 4) }, l)
-			paint(l, function() return Theme.accent, "accent" end, "TextColor3", 0)
+			paint(l, function() return Theme.accent, "accent" end, "TextColor3")
 		end
 
 		function Tab:AddLabel(text)
@@ -823,7 +823,7 @@ function Lib:CreateWindow(opts)
 			paint(sw, function()
 				if state then return Theme.accent, "accent" end
 				return Theme.stroke, "stroke"
-			end, nil, 0)
+			end)
 			local knob = new("Frame", {
 				Size = UDim2.fromOffset(16, 16), Position = pos(state), BorderSizePixel = 0,
 			}, sw)
@@ -870,7 +870,7 @@ function Lib:CreateWindow(opts)
 			themed(track, "BackgroundColor3", "stroke")
 			local fill = new("Frame", { Size = UDim2.new(alpha(val), 0, 1, 0), BorderSizePixel = 0 }, track)
 			corner(fill, 3)
-			paint(fill, "accent", nil, 0)
+			paint(fill, "accent")
 			local thumb = new("Frame", {
 				Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new(alpha(val), 0, 0.5, 0), BorderSizePixel = 0, ZIndex = 2,
@@ -1015,7 +1015,7 @@ function Lib:CreateWindow(opts)
 		end
 
 		function Tab:AddThemes()
-			local r = row(62)
+			local r = row(44)
 			local scroll = new("ScrollingFrame", {
 				Size = UDim2.new(1, -12, 1, 0), Position = UDim2.fromOffset(6, 0),
 				BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
@@ -1025,7 +1025,7 @@ function Lib:CreateWindow(opts)
 			}, r)
 			new("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder,
 			}, scroll)
 			new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, scroll)
 
@@ -1052,19 +1052,19 @@ function Lib:CreateWindow(opts)
 			for index, name in ipairs(ORDER) do
 				local th = THEMES[name]
 				local dot = new("TextButton", {
-					Size = UDim2.fromOffset(32, 32), Text = "", AutoButtonColor = false,
+					Size = UDim2.fromOffset(22, 22), Text = "", AutoButtonColor = false,
 					BorderSizePixel = 0, LayoutOrder = index,
 				}, scroll)
 				new("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
 				paint(dot, function()
 					return th.dot or th.accent, "custom", (th.dot and th.accent or th.accent2)
-				end, nil, 45)
+				end)
 				-- contorno da bolinha (mais forte no tema escolhido)
 				local ring = new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, dot)
 				themed(ring, "Color", function() return currentTheme == name and Theme.text or Theme.sub end)
-				ring.Thickness = currentTheme == name and 3 or 1
+				ring.Thickness = currentTheme == name and 2.5 or 1
 				table.insert(onTheme, function()
-					tween(ring, 0.25, { Thickness = currentTheme == name and 3 or 1 })
+					tween(ring, 0.25, { Thickness = currentTheme == name and 2.5 or 1 })
 				end)
 				pressFx(dot)
 				dot.InputBegan:Connect(startDrag)
