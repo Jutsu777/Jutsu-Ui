@@ -6,10 +6,12 @@ local Window = Lib:CreateWindow({
 	Title = "Test UI",
 	Subtitle = "Teste / Test",
 	Name = "TestUI",
-	Theme = "Full black",
 })
 
-local Main = Window:AddTab("Main")
+-- TAB ICONS / ÍCONES NAS ABAS
+-- EN: the 2nd argument of AddTab is the icon (asset id or emoji/text)
+-- PT: o 2º argumento do AddTab é o ícone (asset id ou emoji/texto)
+local Main = Window:AddTab("Main", "rbxassetid://10723407389") -- home
 
 Main:AddSection("Buttons / Botões")
 Main:AddButton({
@@ -34,9 +36,9 @@ Main:AddDropdown({
 	Callback = function(v) print("Dropdown:", v) end,
 })
 
-local Info = Window:AddTab("Info")
-Info:AddLabel("EN: Press RightShift or tap the floating button to open/close.")
-Info:AddLabel("PT: Aperte RightShift ou toque no botão flutuante para abrir/fechar.")
+Main:AddSection("Info")
+Main:AddLabel("EN: Press RightShift or tap the floating button to open/close.")
+Main:AddLabel("PT: Aperte RightShift ou toque no botão flutuante para abrir/fechar.")
 
 -- Always last / Sempre por último
 Window:AddConfigTab()
