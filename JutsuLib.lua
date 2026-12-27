@@ -54,8 +54,8 @@ local THEMES = {
 	},
 	["Full Black"] = {
 		black = true,
-		btn = C(68, 68, 68), onBtn = C(240, 240, 240), tabOn = C(40, 40, 40),
-		bg = C(0, 0, 0), top = C(12, 12, 12), item = C(22, 22, 22), stroke = C(52, 52, 52),
+		btn = C(68, 68, 68), onBtn = C(240, 240, 240), tabOn = C(26, 26, 26), tabOff = C(11, 11, 11),
+		bg = C(0, 0, 0), top = C(6, 6, 6), item = C(22, 22, 22), stroke = C(52, 52, 52),
 		accent = C(235, 235, 235), onAccent = C(8, 8, 8), dot = C(0, 0, 0),
 		text = C(240, 240, 240), sub = C(128, 128, 128), knob = C(255, 255, 255),
 	},
@@ -95,6 +95,7 @@ local function shade(color, kind, theme)
 	if theme.black then
 		-- tabs: preto em cima, cinza embaixo
 		if kind == "tab" then return color:Lerp(black, 0.6), color end
+		if kind == "top" then return black, color end
 		-- único tema mais escuro em cima
 		if kind == "accent" then return color:Lerp(black, 0.15), color end
 		return color:Lerp(black, 0.7), color:Lerp(white, 0.1)
@@ -662,7 +663,7 @@ function Lib:CreateWindow(opts)
 		local t = {}
 		t.bgRole = function()
 			if Theme.black then
-				return selected == t and Theme.tabOn or Theme.item, "tab"
+				return selected == t and Theme.tabOn or Theme.tabOff, "tab"
 			end
 			if selected == t then return btnColor() end
 			return Theme.item, "item"
@@ -708,7 +709,7 @@ function Lib:CreateWindow(opts)
 		local edge = new("UIStroke", {
 			Thickness = 1, Transparency = 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}, btn)
-		themed(edge, "Color", "stroke")
+		themed(edge, "Color", function() return Theme.black and C(30, 30, 30) or Theme.stroke end)
 
 		local glow = new("UIStroke", {
 			Thickness = 3, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
