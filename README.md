@@ -11,6 +11,7 @@ A light, mobile-friendly UI library for Roblox.
 - Swipeable theme picker / Seletor de temas arrastável
 - Light blur on open, close and tap / Blur leve ao abrir, fechar e tocar
 - Draggable and resizable window / Janela arrastável e redimensionável
+- Creator card in the Config tab (copies the YouTube link) / Card do criador na aba Config (copia o link do YouTube)
 
 ## Load / Carregar
 
@@ -77,6 +78,9 @@ slider:Set(75)
 print(slider:Get())
 
 local dropdown = Tab:AddDropdown({ Name = "Dropdown", Options = { "A", "B" }, Default = "A", Callback = function(value) end })
+dropdown:Set("B")                  -- does not run Callback / não roda o Callback
+dropdown:SetOptions({ "C", "D" })
+print(dropdown:Get())
 
 Tab:AddThemes()                    -- theme circles / bolinhas de tema
 ```
@@ -87,9 +91,11 @@ Tab:AddThemes()                    -- theme circles / bolinhas de tema
 ## Update a dropdown / Atualizar um dropdown
 
 ```lua
-dropdown:SetOptions({ "C", "D", "E" })  -- new list / nova lista
-dropdown:Set("D")                       -- select, no Callback / seleciona, sem Callback
-print(dropdown:Get())                   -- current / atual
+local Drop = Tab:AddDropdown({ Name = "Players", Options = { "A", "B" }, Callback = function(v) print(v) end })
+
+Drop:SetOptions({ "C", "D", "E" })  -- new list / nova lista
+Drop:Set("D")                       -- select / seleciona
+print(Drop:Get())                   -- current / atual
 ```
 
 **EN:** If the selected option is not in the new list, the first one is selected.
