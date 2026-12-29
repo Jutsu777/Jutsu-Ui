@@ -23,7 +23,7 @@ local function playClick()
 end
 
 local Lib = {}
-Lib.Version = "1.5"
+Lib.Version = "1.6"
 
 local C = Color3.fromRGB
 
@@ -109,6 +109,13 @@ local function shade(color, kind, theme)
 	end
 	return color:Lerp(theme.accent, 0.12), color:Lerp(black, 0.4)
 end
+
+-- ═══ SEU CANAL (aparece na aba Config) ═══
+local YOUTUBE = {
+	Name = "Jutsu",
+	Link = "https://youtube.com/@SEU_CANAL", -- troque pelo link do seu canal
+	Image = "rbxassetid://79972103478381",   -- foto do canal (asset id do Roblox)
+}
 
 local MONT = "rbxasset://fonts/families/Montserrat.json"
 local montOk = pcall(function()
@@ -1051,6 +1058,51 @@ function Lib:CreateWindow(opts)
 			}
 		end
 
+		function Tab:AddYouTube(o)
+			o = o or YOUTUBE
+			local r = row(60)
+
+			local photo = new("ImageLabel", {
+				Size = UDim2.fromOffset(42, 42), Position = UDim2.new(0, 10, 0.5, -21),
+				Image = o.Image or "", ScaleType = Enum.ScaleType.Crop, BorderSizePixel = 0,
+			}, r)
+			themed(photo, "BackgroundColor3", "stroke")
+			new("UICorner", { CornerRadius = UDim.new(1, 0) }, photo)
+			new("UIStroke", { Color = C(230, 45, 45), Thickness = 2 }, photo)
+
+			local nameLbl = rowLabel(r, o.Name, UDim2.new(1, -172, 0, 18))
+			nameLbl.Position = UDim2.fromOffset(62, 12)
+			nameLbl.FontFace = FONT_BOLD
+			local info = rowLabel(r, "YouTube", UDim2.new(1, -172, 0, 16))
+			info.Position = UDim2.fromOffset(62, 31)
+			info.TextSize = 11
+			themed(info, "TextColor3", "sub")
+
+			local btn = new("TextButton", {
+				Size = UDim2.fromOffset(94, 24), Position = UDim2.new(1, -104, 0.5, -12),
+				BackgroundColor3 = C(34, 170, 80), Text = "Copy link", TextColor3 = C(255, 255, 255),
+				FontFace = FONT_BOLD, TextSize = 12, AutoButtonColor = false, BorderSizePixel = 0,
+			}, r)
+			corner(btn, 4)
+			pressFx(btn)
+
+			local press = 0
+			btn.MouseButton1Click:Connect(function()
+				playClick()
+				tapBlur()
+				press += 1
+				local my = press
+				-- o Roblox não abre sites, então copia o link
+				local copy = setclipboard or toclipboard
+				local ok = copy ~= nil and pcall(copy, o.Link)
+				btn.Text = ok and "Copied!" or "Error"
+				if not ok then info.Text = o.Link end
+				task.delay(2, function()
+					if press == my then btn.Text = "Copy link" end
+				end)
+			end)
+		end
+
 		function Tab:AddThemes()
 			local r = row(44)
 			local scroll = new("ScrollingFrame", {
@@ -1133,6 +1185,8 @@ function Lib:CreateWindow(opts)
 		configTab:AddSection("Temas")
 		configTab:AddToggle({ Name = "Gradiente", Default = gradientOn, Callback = setGradient })
 		configTab:AddThemes()
+		configTab:AddSection("Creator / Criador")
+		configTab:AddYouTube()
 		return configTab
 	end
 
