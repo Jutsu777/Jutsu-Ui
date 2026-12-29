@@ -27,7 +27,7 @@ local Window = Lib:CreateWindow({
 	Title = "My Hub",
 	Subtitle = "v1.0",
 	Name = "MyHub",                    -- unique id / id único
-	Theme = "Ocean",
+	Theme = "Full Black",              -- default / padrão
 	Gradient = false,
 	FloatShape = "Rounded Square",     -- "Circle", "Square"
 	FloatButton = true,
@@ -46,6 +46,14 @@ local Window = Lib:CreateWindow({
 | `Window:SetGradient(bool)` / `GetGradient()` | Gradient | Gradiente |
 | `Window:SetFloatShape(name)` / `GetFloatShape()` | Floating button shape | Formato do botão |
 | `Window:Destroy()` | Remove the UI | Remove a UI |
+
+## Tab icons / Ícones nas abas
+
+```lua
+Window:AddTab("Main", "rbxassetid://10723407389")  -- image / imagem
+Window:AddTab("Info", "★")                         -- emoji or text / emoji ou texto
+Window:AddTab("Other")                             -- no icon / sem ícone
+```
 
 ## Elements / Elementos
 
@@ -69,15 +77,23 @@ slider:Set(75)
 print(slider:Get())
 
 local dropdown = Tab:AddDropdown({ Name = "Dropdown", Options = { "A", "B" }, Default = "A", Callback = function(value) end })
-dropdown:Set("B")                  -- does not run Callback / não roda o Callback
-dropdown:SetOptions({ "C", "D" })
-print(dropdown:Get())
 
 Tab:AddThemes()                    -- theme circles / bolinhas de tema
 ```
 
 **EN:** Toggle and slider callbacks also run once when created.
 **PT:** O Callback do toggle e do slider também roda uma vez na criação.
+
+## Update a dropdown / Atualizar um dropdown
+
+```lua
+dropdown:SetOptions({ "C", "D", "E" })  -- new list / nova lista
+dropdown:Set("D")                       -- select, no Callback / seleciona, sem Callback
+print(dropdown:Get())                   -- current / atual
+```
+
+**EN:** If the selected option is not in the new list, the first one is selected.
+**PT:** Se a opção selecionada não estiver na lista nova, a primeira é selecionada.
 
 ## Custom theme / Tema personalizado
 
@@ -100,7 +116,7 @@ Lib:AddTheme("Red", {
 ## Loader
 
 ```lua
-local Loader = Lib:ShowLoader({ Title = "My Hub", Subtitle = "Loading...", Theme = "Ocean", MinTime = 1 })
+local Loader = Lib:ShowLoader({ Title = "My Hub", Subtitle = "Loading...", Theme = "Full Black", MinTime = 1 })
 Loader:SetProgress(0.5, "Halfway / Metade")
 Loader:Close(function()
 	-- create the window here / crie a janela aqui
