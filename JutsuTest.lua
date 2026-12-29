@@ -1,6 +1,8 @@
 -- UI Test / Teste da UI
 local URL = "https://raw.githubusercontent.com/Jutsu777/Jutsu-Ui/refs/heads/main/JutsuLib.lua"
-local Lib = loadstring(game:HttpGet(URL))()
+-- "?t=" avoids old cached versions / evita versão antiga em cache
+local Lib = loadstring(game:HttpGet(URL .. "?t=" .. os.time()))()
+print("UI version / versão:", Lib.Version)
 
 local Window = Lib:CreateWindow({
 	Title = "Test UI",
@@ -30,10 +32,23 @@ Main:AddSlider({
 	Min = 0, Max = 100, Default = 50,
 	Callback = function(v) print("Slider:", v) end,
 })
-Main:AddDropdown({
-	Name = "Dropdown",
-	Options = { "Option 1", "Option 2", "Option 3" },
-	Callback = function(v) print("Dropdown:", v) end,
+-- PLAYER LIST / LISTA DE PLAYERS
+local function getPlayers()
+	local names = {}
+	for _, player in ipairs(game:GetService("Players"):GetPlayers()) do
+		table.insert(names, player.Name)
+	end
+	return names
+end
+
+local PlayerDrop = Main:AddDropdown({
+	Name = "Players",
+	Options = getPlayers(),
+	Callback = function(v) print("Player:", v) end,
+})
+Main:AddButton({
+	Name = "Refresh list / Atualizar lista",
+	Callback = function() PlayerDrop:SetOptions(getPlayers()) end,
 })
 
 Main:AddSection("Info")
