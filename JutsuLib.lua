@@ -23,7 +23,7 @@ local function playClick()
 end
 
 local Lib = {}
-Lib.Version = "1.7"
+Lib.Version = "1.8"
 
 local C = Color3.fromRGB
 
@@ -114,7 +114,7 @@ end
 local YOUTUBE = {
 	Name = "Jutsu",
 	Link = "https://youtube.com/@juau-n4b",
-	Image = "rbxthumb://type=Asset&id=9655291774&w=150&h=150", -- foto do canal
+	Image = "rbxthumb://type=Asset&id=111405421202242&w=150&h=150", -- foto do canal
 }
 
 local MONT = "rbxasset://fonts/families/Montserrat.json"
@@ -1068,7 +1068,6 @@ function Lib:CreateWindow(opts)
 			}, r)
 			themed(photo, "BackgroundColor3", "stroke")
 			new("UICorner", { CornerRadius = UDim.new(1, 0) }, photo)
-			new("UIStroke", { Color = C(230, 45, 45), Thickness = 2 }, photo)
 
 			local nameLbl = rowLabel(r, o.Name, UDim2.new(1, -172, 0, 18))
 			nameLbl.Position = UDim2.fromOffset(62, 12)
