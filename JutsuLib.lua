@@ -23,7 +23,7 @@ local function playClick()
 end
 
 local Lib = {}
-Lib.Version = "1.6"
+Lib.Version = "1.7"
 
 local C = Color3.fromRGB
 
@@ -113,8 +113,8 @@ end
 -- ═══ SEU CANAL (aparece na aba Config) ═══
 local YOUTUBE = {
 	Name = "Jutsu",
-	Link = "https://youtube.com/@SEU_CANAL", -- troque pelo link do seu canal
-	Image = "rbxassetid://79972103478381",   -- foto do canal (asset id do Roblox)
+	Link = "https://youtube.com/@juau-n4b",
+	Image = "rbxthumb://type=Asset&id=9655291774&w=150&h=150", -- foto do canal
 }
 
 local MONT = "rbxasset://fonts/families/Montserrat.json"
