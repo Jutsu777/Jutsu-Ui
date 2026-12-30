@@ -55,8 +55,8 @@ local THEMES = {
 	},
 	["Full Black"] = {
 		black = true,
-		btn = C(68, 68, 68), onBtn = C(240, 240, 240), tabOn = C(22, 22, 22), tabOff = C(0, 0, 0),
-		bg = C(0, 0, 0), top = C(6, 6, 6), item = C(22, 22, 22), stroke = C(52, 52, 52),
+		btn = C(38, 38, 38), onBtn = C(240, 240, 240), tabOn = C(16, 16, 16), tabOff = C(0, 0, 0),
+		bg = C(0, 0, 0), top = C(6, 6, 6), item = C(14, 14, 14), stroke = C(52, 52, 52),
 		accent = C(235, 235, 235), onAccent = C(8, 8, 8), dot = C(0, 0, 0),
 		text = C(240, 240, 240), sub = C(128, 128, 128), knob = C(255, 255, 255),
 	},
@@ -164,13 +164,6 @@ local function pressFx(btn)
 		if isPress(i) then up() end
 	end)
 	btn.MouseLeave:Connect(up)
-end
-
-local function bounce(s)
-	tween(s, 0.1, { Scale = 1.18 })
-	task.delay(0.1, function()
-		tween(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	end)
 end
 
 local function makeDraggable(handle, target, o, bind)
@@ -623,14 +616,8 @@ function Lib:CreateWindow(opts)
 	local function toggleWin() Window:Toggle() end
 
 	makeDraggable(float, float, {
-		onDown = function() tween(floatScale, 0.08, { Scale = 0.88 }) end,
-		onUp = function(moved)
-			if moved then
-				tween(floatScale, 0.15, { Scale = 1 })
-			else
-				bounce(floatScale)
-			end
-		end,
+		onDown = function() tween(floatScale, 0.06, { Scale = 0.95 }) end,
+		onUp = function() tween(floatScale, 0.08, { Scale = 1 }) end,
 		onClick = toggleWin,
 	}, bind)
 	closeBtn.MouseButton1Click:Connect(function() Window:Toggle(false) end)
