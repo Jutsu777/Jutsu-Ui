@@ -23,7 +23,7 @@ local function playClick()
 end
 
 local Lib = {}
-Lib.Version = "1.8"
+Lib.Version = "2.0"
 
 local C = Color3.fromRGB
 
@@ -55,8 +55,8 @@ local THEMES = {
 	},
 	["Full Black"] = {
 		black = true,
-		btn = C(24, 24, 24), onBtn = C(240, 240, 240), tabOn = C(12, 12, 12), tabOff = C(0, 0, 0),
-		bg = C(0, 0, 0), top = C(6, 6, 6), item = C(12, 12, 12), stroke = C(52, 52, 52),
+		btn = C(24, 24, 24), onBtn = C(240, 240, 240), tabOn = C(22, 22, 22), tabOff = C(0, 0, 0),
+		bg = C(0, 0, 0), top = C(6, 6, 6), item = C(12, 12, 12), stroke = C(26, 26, 26),
 		accent = C(235, 235, 235), onAccent = C(8, 8, 8), dot = C(0, 0, 0),
 		text = C(240, 240, 240), sub = C(128, 128, 128), knob = C(255, 255, 255),
 	},
@@ -95,7 +95,7 @@ local function shade(color, kind, theme)
 	if kind ~= "accent" and not SURFACE[kind] then return color, color end
 	if theme.black then
 		-- tabs: preto em cima, cinza bem escuro embaixo
-		if kind == "tab" then return color:Lerp(black, 0.4), color:Lerp(white, 0.04) end
+		if kind == "tab" then return color:Lerp(black, 0.4), color:Lerp(white, 0.06) end
 		if kind == "top" then return black, color end
 		-- único tema mais escuro em cima
 		if kind == "accent" then return color:Lerp(black, 0.15), color end
